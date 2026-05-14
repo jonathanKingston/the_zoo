@@ -489,6 +489,14 @@ class ConfigGenerator {
     }
 }
 
+# Map PROXY PP2 TLV unique id to outgoing Baggage header (must run before tracing)
+(squid_pp2_baggage) {
+    proxy_protocol_pp2_unique_id {
+        header Baggage
+        key proxy.pp2.unique_id
+    }
+}
+
 # OpenTelemetry traces (OTLP exporter via OTEL_* env on the Caddy container)
 (zoo_otel_tracing) {
     tracing {
@@ -502,10 +510,7 @@ class ConfigGenerator {
 # Common proxy handler for on-demand containers
 (proxy_handler) {
     import fail_injection
-    proxy_protocol_pp2_unique_id {
-        header Baggage
-        key proxy.pp2.unique_id
-    }
+    import squid_pp2_baggage
     import zoo_otel_tracing
     on_demand_docker {args[0]} {args[1]} {
         timeout 30
@@ -599,6 +604,7 @@ class ConfigGenerator {
             content += `    \n`;
             content += `    route {\n`;
             content += `        import fail_injection\n`;
+            content += `        import squid_pp2_baggage\n`;
             content += `        import zoo_otel_tracing\n`;
             content += `        root * /static/${domainFolder}/dist\n`;
             content += `        file_server\n`;
@@ -634,6 +640,7 @@ class ConfigGenerator {
             content += `    \n`;
             content += `    route {\n`;
             content += `        import fail_injection\n`;
+            content += `        import squid_pp2_baggage\n`;
             content += `        import zoo_otel_tracing\n`;
             content += `        root * /static/${domainFolder}/dist\n`;
             content += `        file_server\n`;
@@ -677,11 +684,15 @@ system-api.zoo {
     import logging
     
     route /docker/* {
+        import squid_pp2_baggage
+        import zoo_otel_tracing
         uri strip_prefix /docker
         docker_status
     }
     
     route {
+        import squid_pp2_baggage
+        import zoo_otel_tracing
         respond "${systemApiDescription}" 200
     }
 }
@@ -691,11 +702,15 @@ http://system-api.zoo {
     import logging
     
     route /docker/* {
+        import squid_pp2_baggage
+        import zoo_otel_tracing
         uri strip_prefix /docker
         docker_status
     }
     
     route {
+        import squid_pp2_baggage
+        import zoo_otel_tracing
         respond "${systemApiDescription}" 200
     }
 }
@@ -709,6 +724,8 @@ http://system-api.zoo {
       for (const scheme of ["", "http://"]) {
         content += `${scheme}${domain} {\n`;
         content += `    import logging\n`;
+        content += `    import squid_pp2_baggage\n`;
+        content += `    import zoo_otel_tracing\n`;
         content += `    \n`;
         content += `    header {\n`;
         content += `        Access-Control-Allow-Origin "*"\n`;

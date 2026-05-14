@@ -268,6 +268,9 @@ describe("Docker Compose File Validation", () => {
       expect(caddyfileContent).toContain("system-api.zoo");
       expect(caddyfileContent).toContain("docker_status");
 
+      expect(caddyfileContent).toContain("(squid_pp2_baggage)");
+      expect(caddyfileContent).toContain("import squid_pp2_baggage");
+
       expect(caddyfileContent).toContain("(zoo_otel_tracing)");
       expect(caddyfileContent).toContain("span_attributes");
       expect(caddyfileContent).toContain("baggage {header.Baggage}");

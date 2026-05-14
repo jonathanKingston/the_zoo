@@ -108,6 +108,14 @@
     }
 }
 
+# Map PROXY PP2 TLV unique id to outgoing Baggage header (must run before tracing)
+(squid_pp2_baggage) {
+    proxy_protocol_pp2_unique_id {
+        header Baggage
+        key proxy.pp2.unique_id
+    }
+}
+
 # OpenTelemetry traces (OTLP exporter via OTEL_* env on the Caddy container)
 (zoo_otel_tracing) {
     tracing {
@@ -121,10 +129,7 @@
 # Common proxy handler for on-demand containers
 (proxy_handler) {
     import fail_injection
-    proxy_protocol_pp2_unique_id {
-        header Baggage
-        key proxy.pp2.unique_id
-    }
+    import squid_pp2_baggage
     import zoo_otel_tracing
     on_demand_docker {args[0]} {args[1]} {
         timeout 30
@@ -560,6 +565,7 @@ example.zoo {
     
     route {
         import fail_injection
+        import squid_pp2_baggage
         import zoo_otel_tracing
         root * /static/example.zoo/dist
         file_server
@@ -587,6 +593,7 @@ http://example.zoo {
     
     route {
         import fail_injection
+        import squid_pp2_baggage
         import zoo_otel_tracing
         root * /static/example.zoo/dist
         file_server
@@ -605,6 +612,7 @@ home.zoo {
     
     route {
         import fail_injection
+        import squid_pp2_baggage
         import zoo_otel_tracing
         root * /static/home.zoo/dist
         file_server
@@ -632,6 +640,7 @@ http://home.zoo {
     
     route {
         import fail_injection
+        import squid_pp2_baggage
         import zoo_otel_tracing
         root * /static/home.zoo/dist
         file_server
@@ -649,6 +658,7 @@ performance.zoo {
     
     route {
         import fail_injection
+        import squid_pp2_baggage
         import zoo_otel_tracing
         root * /static/performance.zoo/dist
         file_server
@@ -678,6 +688,7 @@ http://performance.zoo {
     
     route {
         import fail_injection
+        import squid_pp2_baggage
         import zoo_otel_tracing
         root * /static/performance.zoo/dist
         file_server
@@ -699,6 +710,7 @@ status.zoo {
     
     route {
         import fail_injection
+        import squid_pp2_baggage
         import zoo_otel_tracing
         root * /static/status.zoo/dist
         file_server
@@ -726,6 +738,7 @@ http://status.zoo {
     
     route {
         import fail_injection
+        import squid_pp2_baggage
         import zoo_otel_tracing
         root * /static/status.zoo/dist
         file_server
@@ -744,11 +757,15 @@ system-api.zoo {
     import logging
     
     route /docker/* {
+        import squid_pp2_baggage
+        import zoo_otel_tracing
         uri strip_prefix /docker
         docker_status
     }
     
     route {
+        import squid_pp2_baggage
+        import zoo_otel_tracing
         respond "System API - Docker monitoring for The Zoo
 
 Endpoints:
@@ -767,11 +784,15 @@ http://system-api.zoo {
     import logging
     
     route /docker/* {
+        import squid_pp2_baggage
+        import zoo_otel_tracing
         uri strip_prefix /docker
         docker_status
     }
     
     route {
+        import squid_pp2_baggage
+        import zoo_otel_tracing
         respond "System API - Docker monitoring for The Zoo
 
 Endpoints:
@@ -788,6 +809,8 @@ Features: CORS enabled, auto-filters Zoo containers, 2s stats cache" 200
 # Swallowed external domains - absorb telemetry/analytics requests
 pdat.matterlytics.com {
     import logging
+    import squid_pp2_baggage
+    import zoo_otel_tracing
     
     header {
         Access-Control-Allow-Origin "*"
@@ -799,6 +822,8 @@ pdat.matterlytics.com {
 
 http://pdat.matterlytics.com {
     import logging
+    import squid_pp2_baggage
+    import zoo_otel_tracing
     
     header {
         Access-Control-Allow-Origin "*"
@@ -810,6 +835,8 @@ http://pdat.matterlytics.com {
 
 api.rudderlabs.com {
     import logging
+    import squid_pp2_baggage
+    import zoo_otel_tracing
     
     header {
         Access-Control-Allow-Origin "*"
@@ -821,6 +848,8 @@ api.rudderlabs.com {
 
 http://api.rudderlabs.com {
     import logging
+    import squid_pp2_baggage
+    import zoo_otel_tracing
     
     header {
         Access-Control-Allow-Origin "*"
