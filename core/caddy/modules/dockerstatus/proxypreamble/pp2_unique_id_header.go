@@ -1,6 +1,8 @@
 package proxypreamble
 
 import (
+	"context"
+	"fmt"
 	"net"
 	"net/http"
 
@@ -45,6 +47,24 @@ func (m *PP2UniqueIDHeader) Provision(ctx caddy.Context) error {
 	if m.Header == "" {
 		m.Header = "X-PP2-Unique-Id"
 	}
+
+	// Caddy deprecated ConnCtxKey: it is no longer set on the request unless something
+	// registers HTTP ConnContext (see caddyhttp.ConnCtxKey godoc). Without this,
+	// ServeHTTP cannot unwrap *proxyproto.Conn and TLV→Baggage mapping is a no-op.
+	httpAppIface, err := ctx.App("http")
+	if err != nil {
+		return fmt.Errorf("proxy_protocol_pp2_unique_id: get http app: %w", err)
+	}
+	httpApp, ok := httpAppIface.(*caddyhttp.App)
+	if !ok {
+		return fmt.Errorf("proxy_protocol_pp2_unique_id: unexpected http app type %T", httpAppIface)
+	}
+	for _, srv := range httpApp.Servers {
+		srv.RegisterConnContext(func(parent context.Context, c net.Conn) context.Context {
+			return context.WithValue(parent, caddyhttp.ConnCtxKey, c)
+		})
+	}
+
 	return nil
 }
 
