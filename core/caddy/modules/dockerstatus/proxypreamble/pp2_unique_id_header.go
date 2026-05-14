@@ -15,6 +15,13 @@ import (
 	"github.com/caddyserver/caddy/v2/modules/caddyhttp"
 )
 
+// underlyingConnCtxKey attaches the server's net.Conn to the request context. Caddy documents
+// caddyhttp.ConnCtxKey as deprecated and no longer populated by core; middleware that needs the socket
+// should register ConnContext themselves and use their own comparable key — we avoid the legacy key.
+type underlyingConnCtxKey struct{}
+
+var underlyingConnKey = underlyingConnCtxKey{}
+
 func init() {
 	caddy.RegisterModule(PP2UniqueIDHeader{})
 	httpcaddyfile.RegisterHandlerDirective("proxy_protocol_pp2_unique_id", parsePP2UniqueIDHeaderCaddyfile)
@@ -48,9 +55,8 @@ func (m *PP2UniqueIDHeader) Provision(ctx caddy.Context) error {
 		m.Header = "X-PP2-Unique-Id"
 	}
 
-	// Caddy deprecated ConnCtxKey: it is no longer set on the request unless something
-	// registers HTTP ConnContext (see caddyhttp.ConnCtxKey godoc). Without this,
-	// ServeHTTP cannot unwrap *proxyproto.Conn and TLV→Baggage mapping is a no-op.
+	// RegisterConnContext attaches the TLS (or TCP) net.Conn chain so ServeHTTP can unwrap
+	// *proxyproto.Conn and read PROXY TLVs. We use underlyingConnKey, not deprecated caddyhttp.ConnCtxKey.
 	httpAppIface, err := ctx.App("http")
 	if err != nil {
 		return fmt.Errorf("proxy_protocol_pp2_unique_id: get http app: %w", err)
@@ -61,7 +67,7 @@ func (m *PP2UniqueIDHeader) Provision(ctx caddy.Context) error {
 	}
 	for _, srv := range httpApp.Servers {
 		srv.RegisterConnContext(func(parent context.Context, c net.Conn) context.Context {
-			return context.WithValue(parent, caddyhttp.ConnCtxKey, c)
+			return context.WithValue(parent, underlyingConnKey, c)
 		})
 	}
 
@@ -69,7 +75,7 @@ func (m *PP2UniqueIDHeader) Provision(ctx caddy.Context) error {
 }
 
 func (m *PP2UniqueIDHeader) ServeHTTP(w http.ResponseWriter, r *http.Request, next caddyhttp.Handler) error {
-	if raw, ok := r.Context().Value(caddyhttp.ConnCtxKey).(net.Conn); ok {
+	if raw, ok := r.Context().Value(underlyingConnKey).(net.Conn); ok {
 		if pp := unwrapProxyProtoConn(raw); pp != nil {
 			if h := pp.ProxyHeader(); h != nil {
 				tlvs, err := h.TLVs()
