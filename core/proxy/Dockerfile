@@ -16,6 +16,7 @@ RUN apt-get update \
     build-essential \
     pkg-config \
     libtool-bin \
+    libltdl-dev \
     automake \
     autoconf \
     autoconf-archive \
@@ -66,13 +67,15 @@ RUN apt-get update \
     libxml2 \
     libsasl2-2 \
     libldap-common \
+    libltdl7 \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=squid-build /usr/local/squid /usr/local/squid
+COPY --from=squid-build /etc/squid/mime.conf /etc/squid/mime.conf
 
 RUN useradd --system --no-create-home --shell /usr/sbin/nologin proxy || true \
-    && mkdir -p /var/log/squid /var/run/squid \
-    && chown proxy:proxy /var/log/squid /var/run/squid
+    && mkdir -p /var/log/squid /var/run/squid/run \
+    && chown -R proxy:proxy /var/log/squid /var/run/squid
 
 COPY squid.conf /etc/squid/squid.conf
 COPY startup.sh /startup.sh
