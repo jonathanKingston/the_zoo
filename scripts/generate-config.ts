@@ -215,7 +215,7 @@ class ConfigGenerator {
         [string, DockerComposeService]
       >) {
         // Skip infrastructure services
-        if (["dns", "caddy", "proxy"].includes(serviceName)) {
+        if (["dns", "caddy", "proxy", "otel-collector"].includes(serviceName)) {
           continue;
         }
 
@@ -386,6 +386,10 @@ class ConfigGenerator {
     # Global options for development
     local_certs  # Use local CA for development certificates
     auto_https disable_redirects  # Enable HTTPS but don't force redirects
+
+    # Admin API + Prometheus metrics (scraped by otel-collector → export/metrics.json)
+    admin :2019
+    metrics
     
     # PKI configuration for stable test environment
     pki {
@@ -409,6 +413,8 @@ class ConfigGenerator {
     # PROXY v2 TLV → HTTP is not specified by HAProxy; Zoo maps PP2_TYPE_UNIQUE_ID to W3C Baggage below.
     order proxy_protocol_pp2_unique_id before reverse_proxy
     order proxy_protocol_pp2_unique_id before file_server
+    order tracing before reverse_proxy
+    order tracing before file_server
 
     servers {
         listener_wrappers {
@@ -483,6 +489,13 @@ class ConfigGenerator {
     }
 }
 
+# OpenTelemetry traces (OTLP exporter via OTEL_* env on the Caddy container)
+(zoo_otel_tracing) {
+    tracing {
+        span zoo.http.request
+    }
+}
+
 # Common proxy handler for on-demand containers
 (proxy_handler) {
     import fail_injection
@@ -490,6 +503,7 @@ class ConfigGenerator {
         header Baggage
         key proxy.pp2.unique_id
     }
+    import zoo_otel_tracing
     on_demand_docker {args[0]} {args[1]} {
         timeout 30
     }
@@ -582,6 +596,7 @@ class ConfigGenerator {
             content += `    \n`;
             content += `    route {\n`;
             content += `        import fail_injection\n`;
+            content += `        import zoo_otel_tracing\n`;
             content += `        root * /static/${domainFolder}/dist\n`;
             content += `        file_server\n`;
             content += `        \n`;
@@ -616,6 +631,7 @@ class ConfigGenerator {
             content += `    \n`;
             content += `    route {\n`;
             content += `        import fail_injection\n`;
+            content += `        import zoo_otel_tracing\n`;
             content += `        root * /static/${domainFolder}/dist\n`;
             content += `        file_server\n`;
             content += `        \n`;

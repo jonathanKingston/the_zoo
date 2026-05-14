@@ -76,6 +76,23 @@ services:
       start_period: 20s
       start_interval: 500ms
 
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.123.0
+    restart: always
+    labels:
+      - "zoo.core=true"
+      - "zoo.description=OpenTelemetry Collector (OTLP + Prometheus scrape → files)"
+    volumes:
+      - ./core/otel-collector/config.yaml:/etc/otelcol-contrib/config.yaml:ro
+      - ./core/otel-collector/export:/var/lib/otel/export
+    dns:
+      - ${ZOO_DNS_IP:-172.20.250.2}
+    networks:
+      - zoo-network
+    depends_on:
+      coredns:
+        condition: service_healthy
+
   caddy:
     build:
       context: ./core
@@ -89,6 +106,10 @@ services:
       - "zoo.core=true"
       - "zoo.description=Caddy Reverse Proxy"
     environment:
+      # OpenTelemetry → Collector (grpc OTLP); traces land in core/otel-collector/export/traces.json
+      - OTEL_SERVICE_NAME=zoo-caddy
+      - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+      - OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://otel-collector:4317
       # Chaos mode: Set to "1" to enable failure injection
       - CHAOS_MODE=0
       # Fail injector probability (0.0-1.0) when CHAOS_MODE=1
@@ -115,7 +136,10 @@ services:
       zoo-network:
         ipv4_address: ${ZOO_CADDY_IP:-172.20.250.3}
     depends_on:
-      - coredns
+      otel-collector:
+        condition: service_started
+      coredns:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "-O-", "http://localhost:80/health"]
       interval: 5s

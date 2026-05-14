@@ -50,6 +50,10 @@ data/caddy/
 data/stalwart
 data/mysql-analytics/
 
+# OpenTelemetry Collector file export (local validation; JSON line files)
+core/otel-collector/export/*
+!core/otel-collector/export/.gitkeep
+
 # SnappyMail data directory (contains emails, configs, user data)
 sites/apps/snappymail.zoo/data/
 

@@ -5,6 +5,10 @@
     # Global options for development
     local_certs  # Use local CA for development certificates
     auto_https disable_redirects  # Enable HTTPS but don't force redirects
+
+    # Admin API + Prometheus metrics (scraped by otel-collector → export/metrics.json)
+    admin :2019
+    metrics
     
     # PKI configuration for stable test environment
     pki {
@@ -28,6 +32,8 @@
     # PROXY v2 TLV → HTTP is not specified by HAProxy; Zoo maps PP2_TYPE_UNIQUE_ID to W3C Baggage below.
     order proxy_protocol_pp2_unique_id before reverse_proxy
     order proxy_protocol_pp2_unique_id before file_server
+    order tracing before reverse_proxy
+    order tracing before file_server
 
     servers {
         listener_wrappers {
@@ -102,6 +108,13 @@
     }
 }
 
+# OpenTelemetry traces (OTLP exporter via OTEL_* env on the Caddy container)
+(zoo_otel_tracing) {
+    tracing {
+        span zoo.http.request
+    }
+}
+
 # Common proxy handler for on-demand containers
 (proxy_handler) {
     import fail_injection
@@ -109,6 +122,7 @@
         header Baggage
         key proxy.pp2.unique_id
     }
+    import zoo_otel_tracing
     on_demand_docker {args[0]} {args[1]} {
         timeout 30
     }
@@ -543,6 +557,7 @@ example.zoo {
     
     route {
         import fail_injection
+        import zoo_otel_tracing
         root * /static/example.zoo/dist
         file_server
         
@@ -569,6 +584,7 @@ http://example.zoo {
     
     route {
         import fail_injection
+        import zoo_otel_tracing
         root * /static/example.zoo/dist
         file_server
         
@@ -586,6 +602,7 @@ home.zoo {
     
     route {
         import fail_injection
+        import zoo_otel_tracing
         root * /static/home.zoo/dist
         file_server
         
@@ -612,6 +629,7 @@ http://home.zoo {
     
     route {
         import fail_injection
+        import zoo_otel_tracing
         root * /static/home.zoo/dist
         file_server
         
@@ -628,6 +646,7 @@ performance.zoo {
     
     route {
         import fail_injection
+        import zoo_otel_tracing
         root * /static/performance.zoo/dist
         file_server
         
@@ -656,6 +675,7 @@ http://performance.zoo {
     
     route {
         import fail_injection
+        import zoo_otel_tracing
         root * /static/performance.zoo/dist
         file_server
         
@@ -676,6 +696,7 @@ status.zoo {
     
     route {
         import fail_injection
+        import zoo_otel_tracing
         root * /static/status.zoo/dist
         file_server
         
@@ -702,6 +723,7 @@ http://status.zoo {
     
     route {
         import fail_injection
+        import zoo_otel_tracing
         root * /static/status.zoo/dist
         file_server
         

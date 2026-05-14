@@ -26,6 +26,7 @@ describe("Docker Compose File Validation", () => {
       // Core services that are allowed to start without a profile
       const ALLOWED_CORE_SERVICES = [
         "coredns",
+        "otel-collector",
         "caddy",
         "proxy",
         "postgres",
