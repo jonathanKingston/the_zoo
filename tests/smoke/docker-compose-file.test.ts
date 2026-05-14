@@ -267,6 +267,10 @@ describe("Docker Compose File Validation", () => {
       // Check for system-api.zoo configuration with docker_status
       expect(caddyfileContent).toContain("system-api.zoo");
       expect(caddyfileContent).toContain("docker_status");
+
+      expect(caddyfileContent).toContain("(zoo_otel_tracing)");
+      expect(caddyfileContent).toContain("span_attributes");
+      expect(caddyfileContent).toContain("baggage {header.Baggage}");
     });
   });
 

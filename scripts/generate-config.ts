@@ -493,6 +493,9 @@ class ConfigGenerator {
 (zoo_otel_tracing) {
     tracing {
         span zoo.http.request
+        span_attributes {
+            baggage {header.Baggage}
+        }
     }
 }
 
