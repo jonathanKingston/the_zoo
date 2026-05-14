@@ -259,6 +259,9 @@ describe("Docker Compose File Validation", () => {
 
       // Check for docker_status module order directive
       expect(caddyfileContent).toContain("order docker_status before reverse_proxy");
+      expect(caddyfileContent).toContain("order proxy_protocol_pp2_unique_id before reverse_proxy");
+      expect(caddyfileContent).toContain("proxy_protocol_v2_tlv");
+      expect(caddyfileContent).toContain("{$ZOO_PROXY_IP}/32");
 
       // Check for system-api.zoo configuration with docker_status
       expect(caddyfileContent).toContain("system-api.zoo");

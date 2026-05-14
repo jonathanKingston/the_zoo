@@ -406,6 +406,19 @@ class ConfigGenerator {
     order on_demand_docker before reverse_proxy
     # Load the docker_status module
     order docker_status before reverse_proxy
+    # PROXY v2 TLV → HTTP is not specified by HAProxy; Zoo maps PP2_TYPE_UNIQUE_ID to W3C Baggage below.
+    order proxy_protocol_pp2_unique_id before reverse_proxy
+    order proxy_protocol_pp2_unique_id before file_server
+
+    servers {
+        listener_wrappers {
+            proxy_protocol_v2_tlv {
+                allow {$ZOO_PROXY_IP}/32
+                timeout 5s
+            }
+            tls
+        }
+    }
 }
 
 # Logging configuration
@@ -473,6 +486,10 @@ class ConfigGenerator {
 # Common proxy handler for on-demand containers
 (proxy_handler) {
     import fail_injection
+    proxy_protocol_pp2_unique_id {
+        header Baggage
+        key proxy.pp2.unique_id
+    }
     on_demand_docker {args[0]} {args[1]} {
         timeout 30
     }

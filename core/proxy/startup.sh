@@ -26,4 +26,4 @@ else
 fi
 
 # Start squid normally
-exec /usr/sbin/squid -f /etc/squid/squid.conf -N
+exec /usr/local/squid/sbin/squid -f /etc/squid/squid.conf -N
