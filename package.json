@@ -61,7 +61,8 @@
     "update-lockfiles": "tsx scripts/update-npm-lockfiles.ts --lockfile-only",
     "update-versions": "tsx scripts/update-npm-lockfiles.ts",
     "seed": "tsx scripts/seed.ts",
-    "benchmark": "npm run cli -- benchmark"
+    "benchmark": "npm run cli -- benchmark",
+    "validate:agent-tracing": "tsx scripts/validate-agent-tracing.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.0.5",

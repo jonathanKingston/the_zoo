@@ -24,6 +24,7 @@ For install/start issues, see [here](#troubleshooting).
 - **Squid Proxy** (Port 3128) - HTTP proxy for host browser access
 - **CoreDNS** - DNS server for all containers in the environment, resolves `.zoo` domains (domains are specified in docker-compose or based on file path).
 - **Caddy** - Reverse proxy and static file server. Also handles SSL, with private keys committed for reproducibility.
+- **OpenTelemetry Collector** - Receives OTLP traces from Caddy and writes NDJSON to `core/otel-collector/export/traces.json` (see [Agent tracing](#agent-tracing)).
 - **PostgreSQL** - Resets database state [on container restart](core/postgres/Dockerfile)
 - **MySQL** - Resets database state [on container restart](core/mysql/Dockerfile)
 - **Redis** - Key-value store
@@ -47,6 +48,21 @@ However, it's better to just customize a normal Firefox profile to manually brow
 4. about:preferences#privacy -> Certificates -> View Certificates -> Import. Select [`core/caddy/root.crt`](./core/caddy/root.crt) from the project. Check "Trust this CA to identify websites".
 5. Restart Firefox (about:profiles -> Restart Normally)
 6. Configure the Zoo proxy: about:preferences#general -> Network Settings -> Settings... -> Configure Proxy Access to the Internet -> Manual Proxy Configuration -> HTTP (HTTPS) Proxy "localhost" -> Port(s) "3128".
+
+## Agent tracing
+
+Caddy emits OpenTelemetry spans for every proxied request. When `PROXY_USERS` is set in `.env`, each authenticated proxy user gets a dedicated Squid egress IP and traffic is attributed as `zoo.agent` on spans and `Baggage: proxy.user=<name>` on downstream requests.
+
+```bash
+# .env
+PROXY_USERS=alice:alice-pw,bob:bob-pw
+
+docker compose up -d --force-recreate proxy caddy
+docker compose --profile on-demand up -d --no-deps misc-zoo   # for Baggage checks
+npm run validate:agent-tracing
+```
+
+See [core/proxy/README.md](./core/proxy/README.md) and [core/otel-collector/README.md](./core/otel-collector/README.md). Leave `PROXY_USERS` blank for unauthenticated proxy access (all traffic attributed as `anonymous`).
 
 ## Auth.zoo Users
 
