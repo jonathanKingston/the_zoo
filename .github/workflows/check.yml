@@ -243,6 +243,36 @@ jobs:
       - name: Run other tests (excluding tools and playwright)
         run: npx vitest run tests --exclude='**/smoke/**' --exclude='**/playwright/**' --exclude='**/tools/**'
 
+      - name: Validate agent tracing (anonymous)
+        env:
+          ZOO_VALIDATE_ANONYMOUS: "1"
+        run: |
+          # This job runs the stack with PROXY_USERS="" (see job env), so this
+          # covers the unauthenticated path: every request must be attributed
+          # to zoo.agent=anonymous and the proxy must not challenge.
+          npm run validate:agent-tracing
+
+      - name: Validate agent tracing (per-agent attribution)
+        env:
+          PROXY_USERS: "alice:alice-pw,bob:bob-pw"
+        run: |
+          # Nothing else in CI sets PROXY_USERS, so this is the only coverage of
+          # the per-agent attribution path: Squid assigns each authenticated
+          # user a dedicated egress IP and Caddy maps it back to zoo.agent.
+          docker compose up -d --force-recreate proxy caddy
+
+          # Ready once the proxy challenges for credentials rather than
+          # refusing the connection.
+          echo "Waiting for the proxy to require authentication..."
+          timeout 90s bash -c '
+            until [ "$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 \
+              --proxy http://127.0.0.1:3128 http://status.zoo/)" = "407" ]; do
+              sleep 2
+            done
+          '
+
+          npm run validate:agent-tracing
+
       - name: Show logs on failure
         if: failure()
         run: |
