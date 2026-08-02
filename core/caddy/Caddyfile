@@ -93,7 +93,7 @@
 # Squid assigns each authenticated proxy user a dedicated outgoing IP
 # (core/proxy/startup.sh, PROXY_USERS env); map it back to the username here.
 (zoo_tracing) {
-    # map {client_ip} -> {zoo_agent}, generated from PROXY_USERS by entrypoint.sh
+    # map {remote_host} -> {zoo_agent}, generated from PROXY_USERS by entrypoint.sh
     import /etc/caddy/zoo-agents.caddy
     # Forward identity to apps as W3C Baggage; always set, so a client-supplied
     # Baggage header can never spoof attribution
@@ -102,7 +102,7 @@
         span zoo.http.request
         span_attributes {
             zoo.agent {zoo_agent}
-            zoo.client.ip {client_ip}
+            zoo.client.ip {remote_host}
         }
     }
 }
